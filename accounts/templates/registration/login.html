@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <h2>Login</h2>
+  <form method="post">
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_username">Email</label>
+      <input type="text" name="username" autofocus required id="id_username" />
+    </div>
+    <div class="field">
+      <label for="id_password">Password</label>
+      <input type="password" name="password" required id="id_password" />
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <button class="btn" type="submit">Login</button>
+  </form>
+
+  <div class="muted">
+    Don’t have an account? <a href="{% url 'accounts:register' %}">Register</a>
+  </div>
+</div>
+{% endblock %}
+

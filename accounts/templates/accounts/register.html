@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <h2>Create account</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="field">
+      <label for="id_name">Name</label>
+      {{ form.name }}
+    </div>
+    <div class="field">
+      <label for="id_email">Email</label>
+      {{ form.email }}
+    </div>
+    <div class="field">
+      <label for="id_password">Password</label>
+      {{ form.password }}
+    </div>
+    <div class="field">
+      <label for="id_city">City</label>
+      {{ form.city }}
+    </div>
+
+    {% if form.non_field_errors %}
+      <div class="error">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <button class="btn" type="submit">Register</button>
+  </form>
+
+  <div class="muted">
+    Already have an account? <a href="{% url 'accounts:login' %}">Login</a>
+  </div>
+</div>
+{% endblock %}
+

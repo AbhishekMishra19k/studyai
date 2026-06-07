@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="ai-shell">
+  <div class="ai-header">
+    <div class="ai-title">
+      <div class="ai-badge">Helping AI</div>
+      <h1>Ask Maths / Physics / Chemistry</h1>
+      <p class="ai-sub">Step-by-step explanations from Gemini. Your chats are saved for this account.</p>
+    </div>
+
+    <div class="ai-controls">
+      <label class="ai-label" for="subjectSelect">Subject</label>
+      <select id="subjectSelect" class="ai-select">
+        {% for s in subjects %}
+          <option value="{{ s }}" {% if s == active_subject %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <a class="ai-link" href="{% url 'helping_ai:home' %}">Back</a>
+    </div>
+  </div>
+
+  <div class="ai-card">
+    <div id="chatScroll" class="ai-chat" aria-live="polite">
+      {% if chats %}
+        {% for c in chats %}
+          <div class="chat-pair">
+            <div class="bubble bubble-user">
+              <div class="bubble-meta">You</div>
+              <div class="bubble-text">{{ c.question|linebreaksbr }}</div>
+            </div>
+            <div class="bubble bubble-ai">
+              <div class="bubble-meta">Helping AI</div>
+              <div class="bubble-text ai-answer">{{ c.answer|linebreaksbr }}</div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty">
+          <div class="empty-icon">✨</div>
+          <div class="empty-title">Start a chat</div>
+          <div class="empty-sub">Pick a subject, type your question, and press Enter.</div>
+        </div>
+      {% endif %}
+    </div>
+
+    <form id="askForm" class="ai-form" autocomplete="off">
+        <textarea id="questionInput" name="question" rows="2" placeholder="Type your question... (e.g., Solve x^2-5x+6=0)" required></textarea>
+      <input type="hidden" id="subjectHidden" name="subject" value="{{ active_subject }}" />
+      <button id="sendBtn" type="submit" class="ai-send" aria-label="Send" title="Send (Enter)">
+
+        <span class="send-icon">➤</span>
+        Send
+      </button>
+    </form>
+
+    <div id="status" class="ai-status" role="status"></div>
+  </div>
+</div>
+
+<style>
+  :root{
+    --bg0:#070B14;--bg1:#0B1220;--text:#EAF1FF;--muted:rgba(234,241,255,.72);--primary:#4F8CFF;--primary2:#2F6DFF;
+    --card:rgba(255,255,255,.05);--border:rgba(255,255,255,.12);--shadow:0 18px 60px rgba(0,0,0,.38);
+    --u:#0b1b3a;--a:#11233f;
+  }
+  .ai-shell{padding:18px; max-width:1000px; margin:0 auto;}
+  .ai-header{display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:10px 2px 16px; flex-wrap:wrap;}
+  .ai-badge{display:inline-flex; align-items:center; gap:10px; padding:6px 10px; border-radius:999px; background:rgba(79,140,255,.12); border:1px solid rgba(79,140,255,.25); color:#BBD4FF; font-weight:900;}
+  .ai-title h1{margin:10px 0 6px; font-size:28px; letter-spacing:-.02em;}
+  .ai-sub{margin:0; color:var(--muted); font-weight:700; line-height:1.6;}
+  .ai-controls{display:flex; flex-direction:column; gap:8px; min-width:240px;}
+  .ai-label{font-weight:900; color:var(--muted); font-size:12px;}
+  .ai-select{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); color:var(--text); border-radius:12px; padding:12px; font-weight:800;}
+  .ai-link{color:rgba(170,205,255,.95); text-decoration:none; font-weight:900; font-size:13px;}
+  .ai-link:hover{text-decoration:underline;}
+
+  .ai-card{background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow); overflow:hidden;}
+  .ai-chat{max-height:60vh; overflow:auto; padding:18px; background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));}
+  .chat-pair{display:flex; flex-direction:column; gap:12px; margin-bottom:16px;}
+
+  .bubble{max-width:78%; padding:12px 14px; border-radius:16px; border:1px solid rgba(255,255,255,.12); box-shadow:0 10px 40px rgba(0,0,0,.12);}
+  .bubble-user{align-self:flex-end; background:rgba(79,140,255,.10); border-color:rgba(79,140,255,.22);}
+  .bubble-ai{align-self:flex-start; background:rgba(255,255,255,.05);}
+  .bubble-meta{font-size:12px; color:rgba(234,241,255,.8); font-weight:900; margin-bottom:6px;}
+  .bubble-text{white-space:pre-wrap; line-height:1.6; font-weight:700; color:var(--text);}
+  .ai-answer{font-weight:700;}
+
+  .empty{display:flex; flex-direction:column; align-items:center; justify-content:center; padding:38px 10px; gap:10px; color:var(--muted);}
+  .empty-icon{font-size:26px;}
+  .empty-title{font-size:18px; font-weight:1000; color:rgba(234,241,255,.9);}
+  .empty-sub{font-size:13px; font-weight:750; line-height:1.6; max-width:55ch; text-align:center;}
+
+  .ai-form{display:flex; gap:12px; padding:14px; border-top:1px solid rgba(255,255,255,.10); background:rgba(0,0,0,.12); align-items:flex-end;}
+  textarea{flex:1; resize:none; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); color:var(--text); border-radius:14px; padding:12px 14px; outline:none; font-weight:750; line-height:1.5;}
+  textarea:focus{border-color:rgba(79,140,255,.8); box-shadow:0 0 0 4px rgba(79,140,255,.15);}
+  .ai-send{background:linear-gradient(180deg,var(--primary),var(--primary2)); color:#fff; border:0; border-radius:14px; padding:12px 16px; font-weight:1000; cursor:pointer; display:flex; align-items:center; gap:10px;}
+  .ai-send:disabled{opacity:.65; cursor:not-allowed;}
+  .ai-status{padding:0 14px 14px; color:#ffcf9a; font-weight:900; min-height:18px;}
+
+  @media (max-width:720px){ .bubble{max-width:100%;} .ai-chat{max-height:52vh;} }
+</style>
+
+<script>
+  (function(){
+    const subjectSelect = document.getElementById('subjectSelect');
+    const subjectHidden = document.getElementById('subjectHidden');
+    const chatScroll = document.getElementById('chatScroll');
+    const askForm = document.getElementById('askForm');
+    const questionInput = document.getElementById('questionInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const status = document.getElementById('status');
+
+    function escapeHtml(str){
+      return String(str).replace(/[&<>"']/g, function(m){
+        return ({'&':'&amp;','<':'<','>':'>','"':'"',"'":'&#039;'}[m]);
+      });
+    }
+
+    function linebreaks(text){
+      return escapeHtml(text).replace(/\n/g,'<br/>');
+    }
+
+    function scrollToBottom(){
+      chatScroll.scrollTop = chatScroll.scrollHeight;
+    }
+
+    subjectSelect.addEventListener('change', function(){
+      subjectHidden.value = subjectSelect.value;
+      const url = new URL(window.location.href);
+      url.searchParams.set('subject', subjectHidden.value);
+      window.location.href = url.toString();
+    });
+
+    askForm.addEventListener('submit', async function(e){
+      e.preventDefault();
+      const subject = subjectHidden.value;
+      const question = (questionInput.value || '').trim();
+      if(!question) return;
+
+      status.textContent = '';
+      sendBtn.disabled = true;
+
+      const userBubble = document.createElement('div');
+      userBubble.className = 'bubble bubble-user';
+      userBubble.innerHTML = `\n        <div class="bubble-meta">You</div>\n        <div class="bubble-text">${linebreaks(question)}</div>\n      `;
+
+      const aiBubble = document.createElement('div');
+      aiBubble.className = 'bubble bubble-ai';
+      aiBubble.innerHTML = `\n        <div class="bubble-meta">Helping AI</div>\n        <div class="bubble-text">Loading...</div>\n      `;
+
+      const pair = document.createElement('div');
+      pair.className = 'chat-pair';
+      pair.appendChild(userBubble);
+      pair.appendChild(aiBubble);
+
+      chatScroll.appendChild(pair);
+      scrollToBottom();
+
+      questionInput.value = '';
+
+      try{
+        const formData = new FormData();
+        formData.append('subject', subject);
+        formData.append('question', question);
+
+        const resp = await fetch('{% url "helping_ai:helping_ai_ask" %}', {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCookie('csrftoken')
+          },
+          body: formData
+        });
+
+        const data = await resp.json();
+        if(!resp.ok){
+          throw new Error(data.error || 'Request failed');
+        }
+
+        aiBubble.querySelector('.bubble-text').innerHTML = linebreaks(data.answer || '');
+        status.textContent = '';
+      }catch(err){
+        aiBubble.querySelector('.bubble-text').innerHTML = escapeHtml(err.message || 'Something went wrong');
+        status.textContent = 'Error: ' + (err.message || 'Something went wrong');
+      }finally{
+        sendBtn.disabled = false;
+        scrollToBottom();
+      }
+    });
+
+    // Basic cookie helper for Django CSRF
+    function getCookie(name){
+      let cookieValue = null;
+      if(document.cookie && document.cookie !== ''){
+        const cookies = document.cookie.split(';');
+        for(let i=0; i<cookies.length; i++){
+          const cookie = cookies[i].trim();
+          if(cookie.substring(0, name.length + 1) === (name + '=')){
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    // Enter-to-send (Shift+Enter for newline)
+    questionInput.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' && !e.shiftKey){
+        e.preventDefault();
+        askForm.requestSubmit();
+      }
+    });
+
+    // initial
+    scrollToBottom();
+  })();
+</script>
+
+{% endblock %}
+
