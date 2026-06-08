@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  :root{--primary:#6366f1;--accent:#10b981;--bg:#0f0f1a;--card:#1e1e35;--border:#2e2e50;--text:#eaeaf2;--muted:rgba(234,234,242,.72);}
+  .page{background:var(--bg); color:var(--text); min-height:100vh; padding:24px;}
+  .wrap{max-width:1050px; margin:0 auto;}
+  .nav-sp{margin-bottom:18px;}
+  .panel{background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:18px; padding:16px;}
+  .title{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap;}
+  .title h1{margin:0; font-size:26px; letter-spacing:-.02em;}
+  .title p{margin:0; color:var(--muted); font-weight:800;}
+
+  .form-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px;}
+  label{display:block; font-weight:1000; color:var(--muted); font-size:12px; margin-bottom:6px;}
+  select,input{width:100%; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); color:var(--text); border-radius:14px; padding:12px 12px; outline:none; font-weight:800;}
+  input:focus,select:focus{border-color:rgba(99,102,241,.85); box-shadow:0 0 0 4px rgba(99,102,241,.15);}
+
+  .actions{display:flex; justify-content:flex-end; margin-top:12px;}
+  button{background:linear-gradient(180deg,var(--primary),#2f6dff); color:#fff; border:0; border-radius:14px; padding:12px 16px; font-weight:1000; cursor:pointer;}
+  button:disabled{opacity:.7; cursor:not-allowed;}
+
+  .spinner{display:none; width:18px; height:18px; border:3px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .quiz-grid{display:grid; grid-template-columns:1fr; gap:14px; margin-top:14px;}
+  .progress{height:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:999px; overflow:hidden;}
+  .progress > div{height:100%; width:0%; background:rgba(99,102,241,.9); transition:width .3s;}
+
+  .q-card{background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:18px; padding:16px;}
+  .q-meta{color:var(--muted); font-weight:900; font-size:12px; margin-bottom:8px;}
+  .q-text{font-size:18px; font-weight:1000; line-height:1.4;}
+
+  .opt-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+  .opt{background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14); border-radius:14px; padding:12px; text-align:left; cursor:pointer; font-weight:1000; display:flex; gap:10px; align-items:flex-start; user-select:none;}
+  .opt:hover{border-color:rgba(99,102,241,.6)}
+  .opt-letter{width:28px; height:28px; display:grid; place-items:center; border-radius:12px; background:rgba(99,102,241,.15); border:1px solid rgba(99,102,241,.28);}
+
+  .opt.correct{background:rgba(16,185,129,.12); border-color:rgba(16,185,129,.28)}
+  .opt.wrong{background:rgba(239,68,68,.12); border-color:rgba(239,68,68,.28)}
+  .opt.disabled{cursor:not-allowed; opacity:.8}
+
+  .next-row{display:flex; justify-content:flex-end; margin-top:14px;}
+
+  .result{display:none;}
+  .result.shown{display:block;}
+  .res-card{background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:18px; padding:16px;}
+  .res-top{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+  .emoji{font-size:34px;}
+  .res-score{font-weight:1000; font-size:18px;}
+  .pct{background:rgba(99,102,241,.12); border:1px solid rgba(99,102,241,.25); padding:8px 12px; border-radius:999px; font-weight:1000;}
+
+  .btn-row{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;}
+  .btn-secondary{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); color:var(--text)}
+
+  @media (max-width:900px){.form-grid{grid-template-columns:1fr 1fr;}}
+  @media (max-width:560px){.form-grid{grid-template-columns:1fr;}.opt-grid{grid-template-columns:1fr;}}
+</style>
+
+<div class="page">
+  <div class="wrap nav-sp">
+    <div class="title">
+      <div>
+        <h1>MCQ AI</h1>
+        <p>Practice topics with instant explanations.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <form id="setupForm">
+        {% csrf_token %}
+        <div class="form-grid">
+          <div>
+            <label for="subject">Subject</label>
+            <select id="subject" name="subject">
+              <option>Mathematics</option>
+              <option>Physics</option>
+              <option>Chemistry</option>
+              <option>Biology</option>
+            </select>
+          </div>
+          <div>
+            <label for="topic">Topic</label>
+            <input id="topic" name="topic" placeholder="e.g., Quadratic Equations" required />
+          </div>
+          <div>
+            <label for="num_questions">Questions</label>
+            <select id="num_questions" name="num_questions">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="15">15</option>
+              <option value="20">20</option>
+            </select>
+          </div>
+          <div>
+            <label for="marks_per_question">Marks / Q</label>
+            <select id="marks_per_question" name="marks_per_question">
+              <option value="1" selected>1</option>
+              <option value="2">2</option>
+              <option value="5">5</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="generateBtn" type="button">
+            <span class="spinner" id="genSpinner"></span>
+            Generate MCQ
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="quiz-grid">
+      <div class="progress" aria-label="progress">
+        <div id="progressBar"></div>
+      </div>
+
+      <div class="q-card" id="questionCard" style="display:none;">
+        <div class="q-meta" id="qMeta"></div>
+        <div class="q-text" id="qText"></div>
+
+        <div class="opt-grid">
+          <div class="opt" id="optA" data-letter="A"><div class="opt-letter">A</div><div id="optAText"></div></div>
+          <div class="opt" id="optB" data-letter="B"><div class="opt-letter">B</div><div id="optBText"></div></div>
+          <div class="opt" id="optC" data-letter="C"><div class="opt-letter">C</div><div id="optCText"></div></div>
+          <div class="opt" id="optD" data-letter="D"><div class="opt-letter">D</div><div id="optDText"></div></div>
+        </div>
+
+        <div class="next-row">
+          <button id="nextBtn" type="button" style="display:none;">Next</button>
+        </div>
+
+        <div style="margin-top:10px; color:var(--muted); font-weight:900; display:none;" id="explanation"></div>
+      </div>
+
+      <div class="result" id="resultBox">
+        <div class="res-card">
+          <div class="res-top">
+            <div>
+              <div class="emoji" id="resEmoji">🎯</div>
+              <div class="res-score" id="resScore">Score</div>
+            </div>
+            <div class="pct" id="resPct">0%</div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn-secondary" id="tryAgainBtn">Try Again</button>
+            <button type="button" id="viewAnalysisBtn">View Analysis</button>
+          </div>
+
+          <div style="margin-top:10px; color:var(--muted); font-weight:900;" id="saveStatus"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function getCookie(name){
+    let cookieValue = null;
+    if(document.cookie && document.cookie !== ''){
+      const cookies = document.cookie.split(';');
+      for(let i=0; i<cookies.length; i++){
+        const cookie = cookies[i].trim();
+        if(cookie.substring(0, name.length + 1) === (name + '=')){
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  const generateBtn = document.getElementById('generateBtn');
+  const genSpinner = document.getElementById('genSpinner');
+  const setupForm = document.getElementById('setupForm');
+
+  const progressBar = document.getElementById('progressBar');
+  const questionCard = document.getElementById('questionCard');
+  const qMeta = document.getElementById('qMeta');
+  const qText = document.getElementById('qText');
+
+  const opts = ['A','B','C','D'].map(l => document.getElementById('opt'+l));
+  const optTexts = {
+    A: document.getElementById('optAText'),
+    B: document.getElementById('optBText'),
+    C: document.getElementById('optCText'),
+    D: document.getElementById('optDText'),
+  };
+
+  const nextBtn = document.getElementById('nextBtn');
+  const explanation = document.getElementById('explanation');
+
+  const resultBox = document.getElementById('resultBox');
+  const resScore = document.getElementById('resScore');
+  const resPct = document.getElementById('resPct');
+  const resEmoji = document.getElementById('resEmoji');
+  const tryAgainBtn = document.getElementById('tryAgainBtn');
+  const viewAnalysisBtn = document.getElementById('viewAnalysisBtn');
+  const saveStatus = document.getElementById('saveStatus');
+
+  let questions = [];
+  let current = 0;
+  let score = 0;
+
+  function resetUI(){
+    questions = [];
+    current = 0;
+    score = 0;
+    progressBar.style.width = '0%';
+    questionCard.style.display = 'none';
+    nextBtn.style.display = 'none';
+    explanation.style.display = 'none';
+    resultBox.classList.remove('shown');
+    resultBox.style.display = 'none';
+    saveStatus.textContent = '';
+  }
+
+  function markOptionsCorrectness(correctLetter, selectedLetter){
+    opts.forEach(o => {
+      o.classList.add('disabled');
+    });
+
+    const map = {A: document.getElementById('optA'), B: document.getElementById('optB'), C: document.getElementById('optC'), D: document.getElementById('optD')};
+
+    ['A','B','C','D'].forEach(letter => {
+      const el = map[letter];
+      el.classList.remove('correct');
+      el.classList.remove('wrong');
+
+      if(letter === correctLetter){
+        el.classList.add('correct');
+      } else if(letter === selectedLetter){
+        el.classList.add('wrong');
+      }
+    });
+  }
+
+  function showQuestion(){
+    const q = questions[current];
+    qMeta.textContent = `Question ${current+1} of ${questions.length}`;
+    qText.textContent = q.question || '';
+
+    const options = q.options || {};
+    ['A','B','C','D'].forEach(l => { optTexts[l].textContent = options[l] || ''; });
+
+    opts.forEach(o => {
+      o.classList.remove('disabled');
+      o.classList.remove('correct');
+      o.classList.remove('wrong');
+    });
+
+    explanation.style.display = 'none';
+    nextBtn.style.display = 'none';
+    questionCard.style.display = 'block';
+
+    progressBar.style.width = Math.round((current/ questions.length)*100) + '%';
+  }
+
+  opts.forEach(o => {
+    o.addEventListener('click', () => {
+      if(!questions.length) return;
+      const selected = o.dataset.letter;
+      const q = questions[current];
+      const correct = q.correct;
+
+      markOptionsCorrectness(correct, selected);
+
+      if(selected === correct){
+        score += q.marks_per_question || 1;
+      }
+
+      explanation.textContent = q.explanation || '';
+      explanation.style.display = 'block';
+      nextBtn.style.display = 'inline-flex';
+    });
+  });
+
+  nextBtn.addEventListener('click', () => {
+    current += 1;
+    if(current >= questions.length){
+      finishQuiz();
+      return;
+    }
+    showQuestion();
+  });
+
+  function getEmoji(pct){
+    if(pct >= 80) return '🏆';
+    if(pct >= 50) return '👍';
+    return '🧠';
+  }
+
+  function finishQuiz(){
+    const totalQuestions = questions.length;
+    const marksPerQ = (questions[0] && questions[0].marks_per_question) ? questions[0].marks_per_question : 1;
+    const totalMarks = totalQuestions * marksPerQ;
+    const pct = totalMarks > 0 ? Math.round((score/totalMarks)*100) : 0;
+
+    resEmoji.textContent = getEmoji(pct);
+    resScore.textContent = `Score: ${score} / ${totalMarks}`;
+    resPct.textContent = pct + '%';
+
+    resultBox.style.display = 'block';
+    resultBox.classList.add('shown');
+
+    progressBar.style.width = '100%';
+
+    // Save result to analyze_ai via mcq-ai endpoint
+    saveStatus.textContent = 'Saving...';
+
+    const subject = document.getElementById('subject').value;
+    const topic = document.getElementById('topic').value;
+
+    fetch('{% url "mcq_ai:save_result" %}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRFToken': getCookie('csrftoken')
+      },
+      body: JSON.stringify({
+        subject,
+        topic,
+        total_questions: totalQuestions,
+        correct_answers: Math.round((score/marksPerQ)),
+        marks_per_question: marksPerQ,
+      })
+    })
+    .then(r => r.json())
+    .then(d => {
+      if(d && d.status === 'ok'){
+        saveStatus.textContent = `Saved to analysis. (${d.percentage}%)`;
+      } else {
+        saveStatus.textContent = 'Saved failed.';
+      }
+    })
+    .catch(() => { saveStatus.textContent = 'Saved failed.'; });
+  }
+
+  tryAgainBtn.addEventListener('click', () => {
+    resetUI();
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+
+  viewAnalysisBtn.addEventListener('click', () => {
+    window.location.href = '/analyze-ai/';
+  });
+
+  generateBtn.addEventListener('click', async () => {
+    const topic = document.getElementById('topic').value.trim();
+    const subject = document.getElementById('subject').value;
+    const num_questions = parseInt(document.getElementById('num_questions').value, 10);
+    const marks_per_question = parseInt(document.getElementById('marks_per_question').value, 10);
+
+    if(!topic){
+      alert('Topic is required');
+      return;
+    }
+
+    resetUI();
+
+    genSpinner.style.display = 'inline-block';
+    generateBtn.disabled = true;
+
+    try{
+      const resp = await fetch('{% url "mcq_ai:generate_mcq" %}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ topic, subject, num_questions, marks_per_question })
+      });
+
+      const data = await resp.json();
+      if(!resp.ok){
+        throw new Error(data.error || 'Failed generating MCQ');
+      }
+
+      questions = data.questions || [];
+      // attach marks per question to each question for scoring
+      questions = questions.map(q => ({...q, marks_per_question}));
+
+      if(!questions.length){
+        alert('No questions generated');
+        return;
+      }
+
+      current = 0;
+      showQuestion();
+    }catch(e){
+      alert(e.message || 'Error');
+      resetUI();
+    }finally{
+      genSpinner.style.display = 'none';
+      generateBtn.disabled = false;
+    }
+  });
+
+  resetUI();
+</script>
+{% endblock %}
+
