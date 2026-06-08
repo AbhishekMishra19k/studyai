@@ -1,37 +1,26 @@
 from django import forms
+from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import get_user_model
 
 
 User = get_user_model()
 
 
-class RegisterForm(forms.Form):
+class RegisterForm(UserCreationForm):
     username = forms.CharField(max_length=150)
-    email = forms.EmailField(max_length=254)
-    city = forms.CharField(max_length=255, required=False)
-    password1 = forms.CharField(widget=forms.PasswordInput)
-    password2 = forms.CharField(widget=forms.PasswordInput)
+    email = forms.EmailField()
+    city = forms.CharField(max_length=100, required=True)
 
-    def clean(self):
-        cleaned = super().clean()
-        password1 = cleaned.get("password1")
-        password2 = cleaned.get("password2")
-        if password1 and password2 and password1 != password2:
-            raise forms.ValidationError("Passwords do not match.")
+    class Meta:
+        model = User
+        fields = ("username", "email", "city", "password1", "password2")
 
-        email = (cleaned.get("email") or "").strip().lower()
-        if email and User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError("A user with this email already exists.")
-
-        username = (cleaned.get("username") or "").strip()
-        if username and User.objects.filter(username__iexact=username).exists():
-            raise forms.ValidationError("A user with this username already exists.")
-
-        return cleaned
+    def save(self, commit=True):
+        user = super().save(commit=commit)
+        return user
 
 
 class LoginForm(forms.Form):
     username = forms.CharField(max_length=150)
     password = forms.CharField(widget=forms.PasswordInput)
-
 

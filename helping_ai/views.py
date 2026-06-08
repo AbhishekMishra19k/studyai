@@ -1,31 +1,42 @@
 import json
-import os
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
 
-from .models import HelpingAIChat
+import google.generativeai as genai
 
 
-SUBJECTS = ["Mathematics", "Physics", "Chemistry", "Biology"]
+SUBJECTS = [
+    "Mathematics",
+    "Physics",
+    "Chemistry",
+    "Biology",
+    "General Science",
+]
+
+
+def _configure_genai():
+    api_key = getattr(settings, "GEMINI_API_KEY", "")
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY is not configured")
+    genai.configure(api_key=api_key)
 
 
 @login_required
 def chat_view(request):
-    subject = (request.GET.get("subject") or "Mathematics").strip()
+    subject = (request.GET.get("subject") or "General Science").strip()
     if subject not in SUBJECTS:
-        subject = "Mathematics"
+        subject = "General Science"
 
-    chats = HelpingAIChat.objects.filter(user=request.user, subject=subject).order_by("created_at")
     return render(
         request,
         "helping_ai/chat.html",
         {
             "subjects": SUBJECTS,
             "active_subject": subject,
-            "chats": chats,
         },
     )
 
@@ -35,44 +46,32 @@ def chat_view(request):
 def ask_question(request):
     try:
         try:
-            payload = json.loads(request.body.decode("utf-8")) if request.body else {}
+            data = json.loads(request.body.decode("utf-8")) if request.body else {}
         except json.JSONDecodeError:
-            payload = {}
+            data = {}
 
-        subject = (payload.get("subject") or "").strip()
-        question = (payload.get("question") or "").strip()
+        question = (data.get("question") or "").strip()
+        subject = (data.get("subject") or "General Science").strip()
+
+        if not question:
+            return JsonResponse({"success": False, "error": "Question is required"}, status=400)
 
         if subject not in SUBJECTS:
-            return JsonResponse({"error": "Invalid subject."}, status=400)
-        if not question:
-            return JsonResponse({"error": "Question is required."}, status=400)
+            subject = "General Science"
 
-        api_key = os.getenv("GEMINI_API_KEY")
-        if not api_key:
-            return JsonResponse({"error": "GEMINI_API_KEY is not configured."}, status=500)
+        _configure_genai()
 
-        from google import genai
-        from google.genai import types
-
-        client = genai.Client(api_key=api_key)
-
+        model = genai.GenerativeModel("gemini-1.5-flash")
         prompt = (
-            f"Subject: {subject}\n\n"
-            f"Question: {question}\n\n"
-            "Answer with a clear, step-by-step explanation."
+            f"You are a helpful study assistant. "
+            f"Subject: {subject}. "
+            f"Question: {question}. "
+            "Give clear step-by-step explanation for a student."
         )
 
-        resp = client.models.generate_content(
-            model="gemini-1.5-flash",
-            contents=[types.Content(role="user", parts=[types.Part(text=prompt)])],
-            config=types.GenerateContentConfig(temperature=0.2, max_output_tokens=900),
-        )
-
-        answer = resp.text.strip() if getattr(resp, "text", None) else str(resp).strip()
-
-        HelpingAIChat.objects.create(user=request.user, subject=subject, question=question, answer=answer)
-        return JsonResponse({"answer": answer})
+        response = model.generate_content(prompt)
+        return JsonResponse({"success": True, "answer": (response.text or "").strip()})
 
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": str(e)}, status=500)
 

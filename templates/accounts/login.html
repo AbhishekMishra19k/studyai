@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - StudyAI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root{--bg:#0f0f1a;--card:#1e1e35;--border:#2e2e50;--text:#e2e2f0;--muted:#8888aa;--primary:#6366f1;--accent:#10b981;}
+    *{box-sizing:border-box;}
+    body{margin:0; background:var(--bg); color:var(--text); font-family:"DM Sans", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;}
+    .wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;}
+    .card{width:min(420px, 100%); background:rgba(30,30,53,.9); border:1px solid rgba(255,255,255,.08); border-radius:18px; padding:22px 22px 20px; box-shadow:0 20px 80px rgba(0,0,0,.35);}
+    .brand{display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:14px;}
+    .logo{width:46px; height:46px; border-radius:16px; background:linear-gradient(135deg,var(--primary),#7c3aed); display:flex; align-items:center; justify-content:center; font-weight:900; font-family:"Syne", sans-serif; letter-spacing:.5px;}
+    h1{margin:0; font-family:"Syne", sans-serif; font-size:26px; text-align:center;}
+    p{margin:8px 0 18px; text-align:center; color:var(--muted); font-size:14px;}
+    form{display:flex; flex-direction:column; gap:12px;}
+    label{font-weight:600; font-size:12px; color:var(--muted); display:block; margin-bottom:6px;}
+    input{width:100%; padding:12px 12px; border-radius:14px; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.06); color:var(--text); font-weight:700; outline:none;}
+    input:focus{border-color:rgba(99,102,241,.9); box-shadow:0 0 0 4px rgba(99,102,241,.15);}
+    .btn{margin-top:6px; width:100%; padding:12px 16px; border:0; cursor:pointer; border-radius:14px; font-weight:1000; background:linear-gradient(180deg,var(--primary),#2f6dff); color:#fff;}
+    .links{margin-top:12px; text-align:center; color:var(--muted); font-size:14px;}
+    .links a{color:var(--text); text-decoration:underline;}
+    .messages{margin-top:10px;}
+    .msg{background:rgba(255,80,80,.12); border:1px solid rgba(255,80,80,.25); padding:10px 12px; border-radius:14px; font-size:13px; color:var(--text);}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="brand">
+        <div class="logo">SAI</div>
+        <h1>StudyAI</h1>
+      </div>
+      <p>Welcome back. Log in to continue.</p>
+
+      {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+            <div class="msg">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+
+        <div>
+          <label for="id_username">Username</label>
+          {{ form.username }}
+        </div>
+        <div>
+          <label for="id_password">Password</label>
+          {{ form.password }}
+        </div>
+
+        <button class="btn" type="submit">Login</button>
+      </form>
+
+      <div class="links">
+        New here? <a href="/accounts/register/">Create an account</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

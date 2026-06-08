@@ -1,7 +1,7 @@
 import json
 import os
-from datetime import date
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -24,25 +24,23 @@ def generate_mcq(request):
         payload = json.loads(request.body.decode("utf-8")) if request.body else {}
 
         topic = (payload.get("topic") or "").strip()
-        subject = (payload.get("subject") or "").strip()
+        subject = (payload.get("subject") or "").strip() or "Mathematics"
         num_questions = int(payload.get("num_questions") or 10)
         marks_per_question = int(payload.get("marks_per_question") or 1)
 
         if not topic:
-            return JsonResponse({"error": "topic is required"}, status=400)
-        if not subject:
-            subject = "Mathematics"
+            return JsonResponse({"success": False, "error": "topic is required"}, status=400)
 
-        api_key = os.getenv("GEMINI_API_KEY")
+        api_key = os.getenv("GEMINI_API_KEY") or getattr(settings, "GEMINI_API_KEY", "")
         if not api_key:
-            return JsonResponse({"error": "GEMINI_API_KEY is not configured."}, status=500)
+            return JsonResponse({"success": False, "error": "GEMINI_API_KEY is not configured."}, status=500)
 
         from google import genai
         from google.genai import types
 
         prompt = (
-            f"Generate {num_questions} MCQ questions on {topic} for {subject}. "
-            "Return ONLY valid JSON array: "
+            f"Generate {num_questions} multiple choice questions on topic: '{topic}' for subject: '{subject}'. "
+            "Return ONLY a valid JSON array, no extra text, no markdown: "
             "[{'question':'...','options':{'A':'...','B':'...','C':'...','D':'...'},'correct':'A','explanation':'...'}]"
         )
 
@@ -55,13 +53,13 @@ def generate_mcq(request):
 
         text = resp.text.strip() if getattr(resp, "text", None) else str(resp).strip()
         text = text.replace("```json", "").replace("```", "").strip()
-        text = text.strip("` ")
+        text = text.strip("` ").strip()
 
         questions = json.loads(text)
-        return JsonResponse({"questions": questions, "marks_per_question": marks_per_question})
+        return JsonResponse({"success": True, "questions": questions, "marks_per_question": marks_per_question})
 
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
 @require_POST
@@ -77,7 +75,7 @@ def save_result(request):
         marks_per_question = int(payload.get("marks_per_question") or 1)
 
         if not topic:
-            return JsonResponse({"error": "topic is required"}, status=400)
+            return JsonResponse({"success": False, "error": "topic is required"}, status=400)
 
         history = TestHistory.objects.create(
             user=request.user,
@@ -93,9 +91,8 @@ def save_result(request):
         tp.total_correct = tp.total_correct + correct_answers
         tp.save()
 
-        return JsonResponse({"status": "ok", "history_id": history.id, "percentage": tp.percentage})
+        return JsonResponse({"success": True})
 
     except Exception as e:
-        return JsonResponse({"error": str(e)}, status=500)
-
+        return JsonResponse({"success": False, "error": str(e)}, status=500)
 

@@ -1,46 +1,34 @@
-# TODO
+# TODO - StudyAI Tasks
 
-## Step 1: Update project settings
-- [ ] Fix studyai/settings.py (analyze_ai already referenced; ensure WhiteNoise, STATICFILES_DIRS/ROOT, dotenv loading for GEMINI_API_KEY)
+- [x] Task 1: Create `.gitignore` with required entries.
 
-## Step 2: Fix main URL routing
-- [ ] Ensure studyai/urls.py includes analyze_ai at path 'analyze-ai/'
+- [x] Task 2: Replace `requirements.txt` with the specified dependency list.
 
-## Step 3: Create analyze_ai app from scratch
-- [ ] Create analyze_ai/__init__.py, apps.py, models.py, views.py, urls.py
-- [ ] Create templates/analyze_ai/dashboard.html
+- [x] Task 3: Replace `vercel.json` with the specified config.
 
-## Step 4: Fix accounts app to match spec
-- [ ] Update accounts/models.py
-- [ ] Replace accounts/views.py with register_view/login_view/logout_view
-- [ ] Replace accounts/forms.py with RegisterForm/LoginForm
-- [ ] Ensure accounts/urls.py routes match spec
-- [ ] Replace templates/accounts/register.html and templates/accounts/login.html
+- [x] Task 4: Replace `build_files.sh` with the specified script.
 
-## Step 5: Fix helping_ai app to match spec
-- [ ] Replace helping_ai/views.py with chat_view + ask_question (JSON body parsing)
-- [ ] Replace helping_ai/urls.py endpoints
-- [ ] Ensure templates/helping_ai/chat.html matches spec (AJAX CSRF)
+- [x] Task 5: Replace `studyai/settings.py` with the specified settings.
 
-## Step 6: Fix mcq_ai app to match spec
-- [ ] Ensure mcq_ai/models.py matches spec and adds percentage property
-- [ ] Replace mcq_ai/views.py with upload_view/generate_mcq/save_result
-- [ ] Create mcq_ai/urls.py
-- [ ] Create templates/mcq_ai/quiz.html
 
-## Step 7: Fix static files
-- [ ] Create static/css/style.css with required sections
-- [ ] Create static/js/main.js to auto-hide Django messages
 
-## Step 8: Verify vercel.json + build script
-- [ ] Ensure vercel.json routes are correct
-- [ ] Ensure build_files.sh installs deps + collectstatic + migrate
+- [x] Task 6: Replace `studyai/urls.py` with the specified routes.
 
-## Step 9: Verify requirements
-- [ ] Ensure requirements.txt has only allowed packages (no pins)
 
-## Step 10: Run locally
-- [ ] python manage.py makemigrations
-- [ ] python manage.py migrate
-- [ ] python manage.py runserver
+- [ ] Task 7: Replace `accounts/` files (models.py, forms.py, views.py, urls.py + create template files).
+- [ ] [ ] Delete git-tracked `staticfiles/` artifacts (assumed already present) and add `staticfiles/` to `.gitignore`.
+- [ ] Task 8: Replace `helping_ai/` files + standalone template `templates/helping_ai/chat.html`.
+- [ ] Task 9: Replace `mcq_ai/` files + standalone template `templates/mcq_ai/quiz.html`.
+- [ ] Task 10: Create full `analyze_ai/` app files (including models, views, urls) + dashboard template.
+- [ ] Task 11: Create/replace `static/css/style.css` and `static/js/main.js`.
+- [x] Task 12: Replace `templates/home.html` with standalone splash + navbar + sections + popup register.
+
+- [ ] Ensure CSRF header usage in all AJAX fetch POST calls.
+- [ ] Ensure mcq `save_result` updates `analyze_ai.TopicProgress`.
+- [ ] Run migrations + server commands:
+  - [ ] python manage.py makemigrations accounts
+  - [ ] python manage.py makemigrations mcq_ai
+  - [ ] python manage.py makemigrations analyze_ai
+  - [ ] python manage.py migrate
+  - [ ] python manage.py runserver
 

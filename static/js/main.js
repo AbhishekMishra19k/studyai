@@ -1,4 +1,4 @@
- // Auto-hide Django messages after 4 seconds
+// Auto-hide Django flash messages after 4 seconds with fade out
 (function () {
   function hideMessages() {
     const els = document.querySelectorAll('.django-messages, .messages');

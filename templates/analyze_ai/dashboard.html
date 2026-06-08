@@ -1,134 +1,176 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analyze AI - StudyAI</title>
+  <style>
+    :root{--primary:#6366f1;--accent:#10b981;--bg:#0f0f1a;--card:#1e1e35;--border:#2e2e50;--text:#e2e2f0;--muted:#8888aa;}
+    *{box-sizing:border-box;}
+    body{margin:0; background:var(--bg); color:var(--text); font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
+    .navbar{position:sticky; top:0; z-index:20; background:rgba(15,15,26,.72); backdrop-filter: blur(10px); border-bottom:1px solid rgba(255,255,255,.08);}    
+    .navbar-inner{max-width:1100px; margin:0 auto; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:14px;}
+    .logo{display:flex; align-items:center; gap:10px; font-weight:900; letter-spacing:.2px;}
+    .logo-badge{width:34px; height:34px; border-radius:12px; background:linear-gradient(135deg,var(--primary),#7c3aed); display:flex; align-items:center; justify-content:center; box-shadow:0 10px 22px rgba(99,102,241,.35);}
+    .nav-links{display:flex; gap:14px; align-items:center; flex-wrap:wrap;}
+    .nav-links a{padding:9px 12px; border:1px solid rgba(255,255,255,.08); border-radius:12px; color:var(--muted); font-weight:800; text-decoration:none; transition:.15s ease;}
+    .nav-links a:hover{color:var(--text); border-color:rgba(99,102,241,.35);}    
+    .nav-links a.active{color:var(--text); border-color:rgba(99,102,241,.55); background:rgba(99,102,241,.12);}    
 
-{% block content %}
-<style>
-  :root{
-    --primary:#6366f1;--accent:#10b981;--bg:#0f0f1a;--card:#1e1e35;--border:#2e2e50;
-    --text:#eaeaf2;--muted:rgba(234,234,242,.72);
-  }
-  .dash-wrap{padding:24px; background:var(--bg); color:var(--text); min-height:100vh;}
-  .dash-title{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:16px; flex-wrap:wrap;}
-  .dash-title h1{font-size:28px; margin:0; letter-spacing:-.02em;}
-  .dash-title p{margin:0; color:var(--muted); font-weight:700;}
+    .wrap{max-width:1100px; margin:0 auto; padding:18px;}
+    .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:18px;}
+    .stat{background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:18px; padding:16px;}
+    .stat .n{font-size:26px; font-weight:1000;}
+    .stat .l{color:var(--muted); font-weight:900; margin-top:6px; font-size:13px;}
 
-  .cards{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px;}
-  .card{background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:16px; padding:16px;}
-  .card .k{color:var(--muted); font-weight:800; font-size:12px;}
-  .card .v{font-size:26px; margin-top:6px; font-weight:1000;}
-  .chip{display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:rgba(99,102,241,.12); border:1px solid rgba(99,102,241,.25); font-weight:900;}
+    .grid{display:grid; grid-template-columns: 1.2fr .8fr; gap:14px; margin-top:14px;}
+    @media (max-width: 900px){.grid{grid-template-columns:1fr;}}
 
-  .grid{display:grid; grid-template-columns:1.2fr .8fr; gap:18px;}
-  .panel{background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:18px; padding:16px;}
-  .panel h2{margin:0 0 12px; font-size:16px; letter-spacing:-.01em;}
+    .panel{background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:18px; padding:16px;}
+    .panel h2{margin:0 0 12px; font-size:16px; font-weight:1000;}
 
-  .leader-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px dashed rgba(255,255,255,.08);}
-  .leader-row:last-child{border-bottom:none;}
-  .leader-left{display:flex; align-items:center; gap:10px;}
-  .rank{width:34px; height:34px; display:grid; place-items:center; border-radius:12px; background:rgba(16,185,129,.10); border:1px solid rgba(16,185,129,.22); font-weight:1000;}
-  .city{font-weight:1000;}
-  .score{color:var(--muted); font-weight:900;}
+    table{width:100%; border-collapse:collapse;}
+    th,td{padding:10px 8px; border-bottom:1px solid rgba(255,255,255,.06); text-align:left; font-size:14px;}
+    th{color:var(--muted); font-weight:1000;}
 
-  table{width:100%; border-collapse:collapse; overflow:hidden; border-radius:14px;}
-  th,td{padding:10px 8px; text-align:left; border-bottom:1px solid rgba(255,255,255,.08); font-weight:800;}
-  th{color:var(--muted); font-size:12px; font-weight:900;}
-  .badge{display:inline-flex; padding:6px 10px; border-radius:999px; font-weight:1000; font-size:12px; border:1px solid transparent;}
-  .good{background:rgba(16,185,129,.12); border-color:rgba(16,185,129,.25); color:#7ff0c2;}
-  .mid{background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.25); color:#ffd48a;}
-  .bad{background:rgba(239,68,68,.12); border-color:rgba(239,68,68,.25); color:#ff9a9a;}
+    .badge{display:inline-flex; align-items:center; padding:6px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.12); font-weight:1000; font-size:13px;}
+    .green{background:rgba(16,185,129,.14); border-color:rgba(16,185,129,.35);}
+    .yellow{background:rgba(245,158,11,.14); border-color:rgba(245,158,11,.35);}
+    .red{background:rgba(239,68,68,.14); border-color:rgba(239,68,68,.35);}
 
-  @media (max-width: 980px){.cards{grid-template-columns:repeat(2,1fr);} .grid{grid-template-columns:1fr;}}
-</style>
-
-<div class="dash-wrap">
-  <div class="dash-title">
-    <div>
-      <h1>Analyze AI</h1>
-      <p>Dashboard & learning insights</p>
+    .chart-wrap{height:280px;}
+  </style>
+</head>
+<body>
+  <div class="navbar">
+    <div class="navbar-inner">
+      <div class="logo"><div class="logo-badge">SAI</div><div>StudyAI</div></div>
+      <div class="nav-links">
+        <a href="/helping-ai/">Helping AI</a>
+        <a href="/mcq-ai/">MCQ AI</a>
+        <a class="active" href="/analyze-ai/">Analyze AI</a>
+        <a href="/accounts/logout/">Logout</a>
+      </div>
     </div>
-    <div class="chip">📍 {{ city }}{% if my_rank %} • Rank #{{ my_rank }}{% endif %}</div>
-
   </div>
 
-  <div class="cards">
-    <div class="card"><div class="k">Total tests</div><div class="v">{{ total_attempts }}</div></div>
-    <div class="card"><div class="k">Topics practiced</div><div class="v">{{ topics_practiced }}</div></div>
-    <div class="card"><div class="k">Your city</div><div class="v">{{ city }}</div></div>
-    <div class="card"><div class="k">Leaderboard rank</div><div class="v">{% if my_rank %}#{{ my_rank }}{% else %}—{% endif %}</div></div>
-  </div>
-
-  <div class="grid">
-    <div class="panel">
-      <h2>Topic-wise progress</h2>
-      <canvas id="topicChart" height="120"></canvas>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat">
+        <div class="n">{{ history|length }}</div>
+        <div class="l">Total Tests</div>
+      </div>
+      <div class="stat">
+        <div class="n">{{ topic_progress|length }}</div>
+        <div class="l">Topics Practiced</div>
+      </div>
+      <div class="stat">
+        <div class="n">{{ city|default:"-" }}</div>
+        <div class="l">City</div>
+      </div>
     </div>
 
-    <div class="panel">
-      <h2>City leaderboard</h2>
-      {% for city, score in leaderboard %}
-        <div class="leader-row">
-          <div class="leader-left">
-            <div class="rank">{{ forloop.counter }}</div>
-            <div>
-              <div class="city">{{ city }}</div>
-            </div>
-          </div>
-          <div class="score">{{ score }}</div>
+    <div class="grid">
+      <div class="panel">
+        <h2>Performance Overview</h2>
+        <div class="chart-wrap">
+          <canvas id="barChart"></canvas>
         </div>
-      {% empty %}
-        <div style="color:rgba(234,234,242,.72); font-weight:900; padding:8px 0;">No leaderboard data yet.</div>
-      {% endfor %}
+      </div>
+
+      <div class="panel">
+        <h2>City Leaderboard</h2>
+        <table>
+          <thead><tr><th>User</th><th>Score %</th></tr></thead>
+          <tbody>
+            {% for row in leaderboard %}
+              <tr>
+                <td>{{ row.username }}</td>
+                <td>{{ row.score }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="2">No leaderboard data.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px;">
+      <h2>Test History</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Date/Time</th>
+            <th>Subject</th>
+            <th>Topic</th>
+            <th>Score</th>
+            <th>%</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in history %}
+            {% with pct=h.percentage %}
+              {% if pct >= 80 %}
+                {% set badge_class='green' %}
+              {% elif pct >= 60 %}
+                {% set badge_class='yellow' %}
+              {% else %}
+                {% set badge_class='red' %}
+              {% endif %}
+
+              <tr>
+                <td>{{ h.created_at }}</td>
+                <td>{{ h.subject }}</td>
+                <td>{{ h.topic }}</td>
+                <td>{{ h.correct_answers }}/{{ h.total_questions }}</td>
+                <td>
+                  <span class="badge {% if pct >= 80 %}green{% elif pct >= 60 %}yellow{% else %}red{% endif %}">
+                    {{ pct }}%
+                  </span>
+                </td>
+              </tr>
+            {% endwith %}
+          {% empty %}
+            <tr><td colspan="5">No tests yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
   </div>
 
-  <div class="panel" style="margin-top:18px;">
-    <h2>Full test history</h2>
-    <p style="color:rgba(234,234,242,.72); font-weight:900; margin:0 0 12px;">(Hook this up to mcq_ai TestHistory once wired.)</p>
-  </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-  (function(){
-    const ctx = document.getElementById('topicChart');
-    if(!ctx) return;
-    const labels = {{ chart_series|default:[]|json_script:"topicLabels"|safe }};
-  })();
-</script>
-
-<script>
-  const chartLabels = [];
-  const chartValues = [];
-  {% for row in chart_series %}
-    chartLabels.push({{ row.topic|json_script:"t"|safe }});
-    chartValues.push({{ row.percentage }});
-  {% endfor %}
-
-  const ctx2 = document.getElementById('topicChart');
-  new Chart(ctx2, {
-    type: 'bar',
-    data: {
-      labels: chartLabels,
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script>
+    const chartData = {
+      labels: [
+        {% for tp in topic_progress %}"{{ tp.topic|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}
+      ],
       datasets: [{
-        label: 'Progress %',
-        data: chartValues,
+        label: 'Percentage',
+        data: [
+          {% for tp in topic_progress %}{{ tp.percentage }}{% if not forloop.last %},{% endif %}{% endfor %}
+        ],
         backgroundColor: 'rgba(99,102,241,.35)',
-        borderColor: 'rgba(99,102,241,.95)',
-        borderWidth: 1,
+        borderColor: 'rgba(99,102,241,.75)',
+        borderWidth: 1
       }]
-    },
-    options: {
-      responsive: true,
-      plugins: {
-        legend: { display: false }
-      },
-      scales: {
-        y: {
-          beginAtZero: true,
-          max: 100
+    };
+
+
+    const ctx = document.getElementById('barChart');
+    new Chart(ctx, {
+      type: 'bar',
+      data: chartData,
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#e2e2f0' } } },
+        scales: {
+          x: { ticks: { color: '#8888aa' }, grid: { color: 'rgba(255,255,255,.05)' } },
+          y: { ticks: { color: '#8888aa' }, grid: { color: 'rgba(255,255,255,.05)' }, beginAtZero: true }
         }
       }
-    }
-  });
-</script>
-{% endblock %}
+    });
+  </script>
+</body>
+</html>
 
