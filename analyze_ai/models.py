@@ -1,4 +1,5 @@
 from django.db import models
+
 from django.contrib.auth import get_user_model
 
 
@@ -12,11 +13,6 @@ class TopicProgress(models.Model):
     total_attempts = models.IntegerField(default=0)
     total_correct = models.IntegerField(default=0)
     last_updated = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        indexes = [
-            models.Index(fields=["user", "subject", "topic"]),
-        ]
 
     @property
     def percentage(self):

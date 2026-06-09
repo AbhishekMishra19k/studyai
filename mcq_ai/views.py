@@ -31,27 +31,28 @@ def generate_mcq(request):
         if not topic:
             return JsonResponse({"success": False, "error": "topic is required"}, status=400)
 
-        api_key = os.getenv("GEMINI_API_KEY") or getattr(settings, "GEMINI_API_KEY", "")
-        if not api_key:
+        # Required by spec
+        GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+        if not GEMINI_API_KEY:
+            GEMINI_API_KEY = getattr(settings, 'GEMINI_API_KEY', '')
+
+        if not GEMINI_API_KEY:
             return JsonResponse({"success": False, "error": "GEMINI_API_KEY is not configured."}, status=500)
 
-        from google import genai
-        from google.genai import types
+        import google.generativeai as genai
+
+        genai.configure(api_key=GEMINI_API_KEY)
 
         prompt = (
-            f"Generate {num_questions} multiple choice questions on topic: '{topic}' for subject: '{subject}'. "
-            "Return ONLY a valid JSON array, no extra text, no markdown: "
+            f"Generate {num_questions} MCQs on '{topic}' for '{subject}'. "
+            "Return ONLY valid JSON array, no markdown: "
             "[{'question':'...','options':{'A':'...','B':'...','C':'...','D':'...'},'correct':'A','explanation':'...'}]"
         )
 
-        client = genai.Client(api_key=api_key)
-        resp = client.models.generate_content(
-            model="gemini-1.5-flash",
-            contents=[types.Content(role="user", parts=[types.Part(text=prompt)])],
-            config=types.GenerateContentConfig(temperature=0.2, max_output_tokens=1800),
-        )
+        model = genai.GenerativeModel('gemini-1.5-flash')
+        response = model.generate_content(prompt)
+        text = (response.text or "").strip()
 
-        text = resp.text.strip() if getattr(resp, "text", None) else str(resp).strip()
         text = text.replace("```json", "").replace("```", "").strip()
         text = text.strip("` ").strip()
 
@@ -77,7 +78,7 @@ def save_result(request):
         if not topic:
             return JsonResponse({"success": False, "error": "topic is required"}, status=400)
 
-        history = TestHistory.objects.create(
+        TestHistory.objects.create(
             user=request.user,
             subject=subject,
             topic=topic,
@@ -86,10 +87,11 @@ def save_result(request):
             marks_per_question=marks_per_question,
         )
 
-        tp, _ = TopicProgress.objects.get_or_create(user=request.user, subject=subject, topic=topic)
-        tp.total_attempts = tp.total_attempts + total_questions
-        tp.total_correct = tp.total_correct + correct_answers
-        tp.save()
+        # Required import rule by spec
+        obj, _ = TopicProgress.objects.get_or_create(user=request.user, subject=subject, topic=topic)
+        obj.total_attempts += total_questions
+        obj.total_correct += correct_answers
+        obj.save()
 
         return JsonResponse({"success": True})
 

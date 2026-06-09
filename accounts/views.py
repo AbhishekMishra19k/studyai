@@ -8,7 +8,6 @@ from django.views.decorators.http import require_http_methods
 from .forms import LoginForm, RegisterForm
 from .models import UserProfile
 
-
 User = get_user_model()
 
 
